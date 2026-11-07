@@ -1,0 +1,29 @@
+[package]
+name = "agent-company"
+version = "2.0.0"
+description = "Agent Company (智能体公司 v2.0) — Tauri v2 Desktop Client & Sidecar Lifecycle Guardian"
+authors = ["Agent Company Team"]
+edition = "2021"
+default-run = "agent-company"
+
+[lib]
+name = "agent_company_tauri"
+path = "src/lib.rs"
+
+[[bin]]
+name = "agent-company"
+path = "src/main.rs"
+
+[features]
+default = []
+tauri-gui = []
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+
+[target.'cfg(target_os = "windows")'.build-dependencies]
+tauri-build = { version = "2", features = [] }

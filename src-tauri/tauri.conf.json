@@ -1,0 +1,92 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Agent Company",
+  "version": "2.0.0",
+  "identifier": "com.agentcompany.desktop",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:5173",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "🏢 智能体公司 Agent Company",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 1100,
+        "minHeight": 720,
+        "resizable": true,
+        "fullscreen": false,
+        "center": true,
+        "decorations": true,
+        "visible": true
+      }
+    ],
+    "trayIcon": {
+      "id": "main-tray",
+      "iconPath": "icons/icon.png",
+      "iconAsTemplate": false,
+      "menuOnLeftClick": false,
+      "tooltip": "🏢 智能体公司 Agent Company"
+    },
+    "security": {
+      "csp": "default-src 'self'; connect-src 'self' http://127.0.0.1:18888 http://127.0.0.1:18889 ws://127.0.0.1:18889; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:",
+      "capabilities": [
+        {
+          "identifier": "main-capability",
+          "description": "Default capability for Agent Company main desktop window, sidecar guardian, and file manager commands",
+          "windows": ["main"],
+          "permissions": [
+            "core:default",
+            "core:window:allow-show",
+            "core:window:allow-hide",
+            "core:window:allow-set-focus",
+            "core:window:allow-close",
+            "core:tray:default",
+            "core:event:default",
+            "shell:allow-open"
+          ]
+        }
+      ]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "msi"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/icon.ico",
+      "icons/icon.png"
+    ],
+    "resources": [
+      "../bin/magpie.exe",
+      "../bin/magpie",
+      "../bin/models/bge-small-zh-v1.5/**/*",
+      "../dsh-bundle/**/*"
+    ],
+    "externalBin": [
+      "../bin/magpie"
+    ],
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    }
+  },
+  "plugins": {
+    "globalShortcut": {
+      "shortcuts": [
+        "Ctrl+Shift+A",
+        "Alt+Space"
+      ]
+    }
+  }
+}

@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+*/node_modules/
+
+# Build outputs
+dist/
+*/dist/
+*.tsbuildinfo
+src-tauri/target/
+target/
+
+# Local databases & state
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+company.sqlite*
+state/
+
+# Git worktrees
+.worktrees/
+
+# OS and logs
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Scratch and test temps
+tmp/
+.temp/
