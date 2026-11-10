@@ -89,21 +89,53 @@ export class RouterService extends Service<RouterPluginConfig> {
     const initialHops = params.initialHops ?? 1;
 
     // Supervisor decomposition call through Magpie reasoning tier
-    try {
-      await magpie.chatCompletion({
-        model: 'reasoning',
-        employeeId: 'emp-leader',
-        sessionId: `sess-${batchId}-leader`,
-        messages: [{ role: 'user', content: `拆解并派发任务: ${params.goal}` }],
-      });
-    } catch {}
+    const staff = persistence.listEmployees().filter((e: any) => !e.isLeader);
+    const subGoals: Record<string, string> = {};
+    let targets = params.targetWorkers;
+    let decompositionNote = '';
+    if (workerPool.workerMode === 'llm') {
+      try {
+        const roster = staff.map((e: any) => `- ${e.id}（${e.name}，${e.role}）`).join('\n');
+        const resp = await magpie.chatCompletion({
+          model: 'reasoning',
+          employeeId: 'emp-leader',
+          sessionId: `sess-${batchId}-leader`,
+          messages: [
+            {
+              role: 'system',
+              content:
+                `你是研发主管，负责把目标拆成并行子任务并分派给下属。可用下属：\n${roster}\n` +
+                `只输出 JSON，格式：{"assignments":[{"workerId":"emp-xxx","goal":"该员工要完成的具体子任务"}]}。不要输出其他文字。`,
+            },
+            { role: 'user', content: `目标：${params.goal}` },
+          ],
+        });
+        const parsed = parseAssignments(resp.choices?.[0]?.message?.content || '', staff.map((e: any) => e.id));
+        if (parsed.length > 0) {
+          for (const a of parsed) subGoals[a.workerId] = a.goal;
+          if (!targets || targets.length === 0) targets = parsed.map((a) => a.workerId);
+        } else {
+          decompositionNote = '（主管拆单结果无法解析，已按默认分派）';
+        }
+      } catch (err: any) {
+        decompositionNote = `（主管拆单失败：${err?.message || err}；已按默认分派）`;
+      }
+    } else {
+      try {
+        await magpie.chatCompletion({
+          model: 'reasoning',
+          employeeId: 'emp-leader',
+          sessionId: `sess-${batchId}-leader`,
+          messages: [{ role: 'user', content: `拆解并派发任务: ${params.goal}` }],
+        });
+      } catch {}
+    }
 
     // Resolve target workers
-    let targets = params.targetWorkers;
     if (!targets || targets.length === 0) {
       targets = ['emp-backend', 'emp-frontend'];
     }
-
+    const goalFor = (workerId: string) => subGoals[workerId] || params.goal;
     const ticketIds: string[] = [];
     const now = Date.now();
 
@@ -213,7 +245,7 @@ export class RouterService extends Service<RouterPluginConfig> {
         ticketId: tkId,
         projectId,
         worker: emp,
-        goal: params.goal,
+        goal: goalFor(workerId),
         simulateFailingTests: Boolean(params.simulateFailingTests && i === 0),
         simulateSandboxEscapePath: i === 0 ? params.simulateSandboxEscapePath : undefined,
         simulateRedLightCmd: i === 0 ? params.simulateRedLightCmd : undefined,
@@ -438,3 +470,24 @@ export const RouterPlugin: ObjectPlugin<RouterPluginConfig> = {
     ctx.plugin(RouterService, config);
   },
 };
+
+export function parseAssignments(text: string, validIds: string[]): { workerId: string; goal: string }[] {
+  const m = text.match(/\{[\s\S]*\}/);
+  if (!m) return [];
+  try {
+    const obj = JSON.parse(m[0]);
+    const list = Array.isArray(obj?.assignments) ? obj.assignments : [];
+    const seen = new Set<string>();
+    const out: { workerId: string; goal: string }[] = [];
+    for (const a of list) {
+      const workerId = String(a?.workerId || '');
+      const goal = String(a?.goal || '').trim();
+      if (!validIds.includes(workerId) || !goal || seen.has(workerId)) continue;
+      seen.add(workerId);
+      out.push({ workerId, goal });
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}

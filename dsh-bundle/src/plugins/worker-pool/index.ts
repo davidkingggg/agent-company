@@ -19,10 +19,13 @@ import type { GuardGateService } from '../guard-gate/index.js';
 import type { MagpieService } from '../magpie/index.js';
 import type { InfiniteMemoryService } from '../memory/index.js';
 import type { PersistenceService } from '../persistence/index.js';
+import { runWorkerReactLoop } from './react-loop.js';
 
 export interface WorkerPoolPluginConfig {
   repoRoot?: string;
   maxToolLoops?: number;
+  /** 'llm' = real ReAct tool loop via Magpie (default); 'template' = legacy deterministic stub (tests only). */
+  workerMode?: 'llm' | 'template';
 }
 
 export interface WorkerExecutionResult {
@@ -44,6 +47,7 @@ export class WorkerPoolService extends Service<WorkerPoolPluginConfig> {
 
   public readonly repoRoot: string;
   public readonly maxToolLoops: number;
+  public readonly workerMode: 'llm' | 'template';
 
   constructor(ctx: Context, config?: WorkerPoolPluginConfig) {
     super(ctx, 'workerPool', config);
@@ -52,6 +56,7 @@ export class WorkerPoolService extends Service<WorkerPoolPluginConfig> {
       process.env.AGENT_COMPANY_REPO_ROOT ??
       path.join(os.homedir(), '.agent-company', 'workspace', 'repo');
     this.maxToolLoops = config?.maxToolLoops ?? 10;
+    this.workerMode = config?.workerMode ?? (process.env.DSH_WORKER_MODE === 'template' ? 'template' : 'llm');
     this.ensureBaseGitRepo();
   }
 
@@ -233,28 +238,56 @@ export class WorkerPoolService extends Service<WorkerPoolPluginConfig> {
       }
     }
 
-    // 4. Genuine file creation in Worktree
-    try {
-      const codeFileName = params.worker.id === 'emp-frontend' ? 'Component.tsx' : 'service.ts';
-      const targetFilePath = path.join(worktreePath, codeFileName);
-      const codeContent = `// Implemented by ${params.worker.name} (${params.worker.role})\n// Ticket: ${params.ticketId} | Batch: ${params.batchId}\n// Goal: ${params.goal}\n\nexport const solution = {\n  ticket: '${params.ticketId}',\n  worker: '${params.worker.id}',\n  status: 'completed',\n  aligned: ${dmResult ? 'true' : 'false'},\n};\n`;
-      fs.writeFileSync(targetFilePath, codeContent, 'utf8');
-      filesChanged = 1;
+    // 4. Execute the ticket
+    let loopError: string | undefined;
+    if (this.workerMode === 'llm') {
+      const loop = await runWorkerReactLoop({
+        worker: params.worker,
+        goal: params.goal,
+        ticketId: params.ticketId,
+        batchId: params.batchId,
+        worktreePath,
+        maxLoops: this.maxToolLoops,
+        guardGate,
+        chat: (req) => magpie.chatCompletion(req),
+      });
+      filesChanged = loop.filesWritten.length;
+      intercepted = loop.intercepted;
+      loopError = loop.error;
+      testPassed = loop.testStatus === 'pass';
+      const testLabel = loop.testStatus === 'pass' ? 'PASS' : loop.testStatus === 'fail' ? 'FAIL' : '未运行';
 
-      // Git commit in worktree
+      if (filesChanged > 0) {
+        try {
+          execFileSync('git', ['add', '.'], { cwd: worktreePath, stdio: 'pipe' });
+          execFileSync('git', ['commit', '-m', `feat(${params.ticketId}): ${params.goal.slice(0, 50)}`], {
+            cwd: worktreePath,
+            stdio: 'pipe',
+          });
+        } catch (err: any) {
+          loopError = loopError ?? `git commit failed: ${err?.message || err}`;
+        }
+      }
+      output = `【${params.worker.name} 的产出】\n${loop.finished ? '' : '⚠️ 未正常完成：'}${loop.summary}\n变更 ${filesChanged} 个文件（${loop.filesWritten.join(', ') || '无'}），工具循环 ${loop.loops} 轮，测试: ${testLabel}。${dmResult ? `\n已与 ${dmResult.targetColleagueName} 私聊对齐：${dmResult.conclusion}` : ''}`;
+    } else {
       try {
-        execFileSync('git', ['add', '.'], { cwd: worktreePath, stdio: 'pipe' });
-        execFileSync('git', ['commit', '-m', `feat(${params.ticketId}): implement solution for ${params.goal.slice(0, 30)}`], {
-          cwd: worktreePath,
-          stdio: 'pipe',
-        });
+        const codeFileName = params.worker.id === 'emp-frontend' ? 'Component.tsx' : 'service.ts';
+        const targetFilePath = path.join(worktreePath, codeFileName);
+        const codeContent = `// Implemented by ${params.worker.name} (${params.worker.role})\n// Ticket: ${params.ticketId} | Batch: ${params.batchId}\n// Goal: ${params.goal}\n\nexport const solution = {\n  ticket: '${params.ticketId}',\n  worker: '${params.worker.id}',\n  status: 'completed',\n  aligned: ${dmResult ? 'true' : 'false'},\n};\n`;
+        fs.writeFileSync(targetFilePath, codeContent, 'utf8');
+        filesChanged = 1;
+        try {
+          execFileSync('git', ['add', '.'], { cwd: worktreePath, stdio: 'pipe' });
+          execFileSync('git', ['commit', '-m', `feat(${params.ticketId}): implement solution for ${params.goal.slice(0, 30)}`], {
+            cwd: worktreePath,
+            stdio: 'pipe',
+          });
+        } catch {}
       } catch {}
-    } catch {}
-
-    output = `【${params.worker.name} 的产出】\n已在独立工作区 (.worktrees/ticket-${params.ticketId}) 完成代码实现，变更 ${filesChanged} 个文件，单元测试状态: ${testPassed ? 'PASS' : 'FAIL'}。${dmResult ? `\n已与 ${dmResult.targetColleagueName} 私聊对齐：${dmResult.conclusion}` : ''}`;
-
+      output = `【${params.worker.name} 的产出】\n已在独立工作区 (.worktrees/ticket-${params.ticketId}) 完成代码实现，变更 ${filesChanged} 个文件，单元测试状态: ${testPassed ? 'PASS' : 'FAIL'}。${dmResult ? `\n已与 ${dmResult.targetColleagueName} 私聊对齐：${dmResult.conclusion}` : ''}`;
+    }
     persistence.updateTicket(params.ticketId, {
-      status: 'reviewing',
+      status: loopError ? 'blocked' : 'reviewing',
       filesChanged,
       testPassed,
       resultSummary: output,

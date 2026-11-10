@@ -179,6 +179,7 @@ systemd 用户服务（`systemctl --user`，均应为 active）：
 | V7 | 入口可用 | 浏览器/空间「打开公司」（带 key 换 Cookie 后）请求 `/api/state` | 200，返回真实公司状态 JSON（部门/员工/工单） |
 | V8 | 长生成不被掐 | 经 bridge 发起 >130 秒的生成 | 完整返回 JSON，无 524（bridge v2 流式聚合已验证 155 秒级） |
 | V9 | 空间状态真实 | 空间 getState | phase 与实际一致；entryUrl 为当班地址 |
+| V10 | 员工真实产出 | 经 `POST /api/tasks/dispatch` 派一个小工单（如 写一个 add 函数并附测试），到 `.worktrees/ticket-*` 或合并后的仓库查看 | 产出文件与目标相关（不是固定模板）；工单 resultSummary 含真实总结与 测试: PASS/FAIL/未运行；`DSH_WORKER_MODE` 未设为 template |
 
 ---
 
@@ -258,3 +259,4 @@ systemd 用户服务（`systemctl --user`，均应为 active）：
 - 2026-11-10 下午：M1 Box 核心部署完成（DSH+Magpie 上线，补丁 P1/P2）；M2 大脑连通完成（cloudflared 隧道 + brain-bridge，403 真因定位为 Ollama 回环限制，serveo 弃用）；brain-bridge 升级 v2 流式聚合（155 秒长生成验证通过）。
 - 2026-11-10 傍晚：M3 对外入口完成（dsh-gate + chisel 中继，公网端到端验证通过）；「agent-company」空间按机主要求重建为全栈启动台（状态 + 一键启动 + 打开公司，钥匙只存服务端）；David 选定 A 方案：08:00 唤醒扩展登记与空间更新，新增空间巡检（15 分钟）接一键启动与探活。
 - 2026-11-10 晚：本手册首版发布（GitHub 与 Google Drive 各一份）。机主随后指示：今后文档上传到 Drive 就好——本手册改为以 Drive 副本为最新版，更新时直接覆盖 Drive 上的同名文件（链接不变），GitHub 那份留作存档。
+- 2026-11-11：内核升级——worker 改为真实 ReAct 工具循环（list_dir/read_file/write_file/run_command/finish，路径锁 + 红绿灯审批），主管拆单结果（JSON assignments）真正决定派给谁、做什么；拆单解析失败会在派发消息里注明并回退默认分派。旧的固定模板行为仅在 DSH_WORKER_MODE=template 时保留（测试用）。新增验证项 V10。
