@@ -121,7 +121,7 @@ func NewResponder(upstreamURL, upstreamAPIKey string) *Responder {
 		UpstreamURL:    strings.TrimRight(strings.TrimSpace(upstreamURL), "/"),
 		UpstreamAPIKey: strings.TrimSpace(upstreamAPIKey),
 		httpClient: &http.Client{
-			Timeout: 15 * time.Second,
+			Timeout: 600 * time.Second,
 		},
 	}
 }

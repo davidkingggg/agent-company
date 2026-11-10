@@ -41,7 +41,7 @@ export async function startDshDaemon(options?: DshDaemonOptions): Promise<{
   close: () => Promise<void>;
 }> {
   const ctx = createDshContext(options);
-  await ctx.ready();
+  await ctx.start();
 
   const port = options?.port ?? Number(process.env.DSH_PORT || 18889);
   const sseClients: Set<http.ServerResponse> = new Set();

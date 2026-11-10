@@ -1,15 +1,15 @@
 # agent-company 运维手册（Runbook）
 
 > 本文件是 agent-company 系统的运维单一事实来源，供机主 David 以及维护本系统的其他 agent 阅读执行。
-> 代码仓库：https://github.com/davidkingggg/agent-company （本文件位于 `docs/OPERATIONS-RUNBOOK.md`，以 GitHub 上的版本为准）
-> 最后更新：2026-11-10（M1–M3 部署完成、空间启动台上线、A 方案接线完成）
+> 代码仓库：https://github.com/davidkingggg/agent-company 。本文件以机主 Google Drive 上的 `OPERATIONS-RUNBOOK.md` 为最新版（GitHub 仓库 `docs/` 下存有一份 2026-11-10 的存档，可能滞后）。
+> ⚠️ 本仓库为公开仓库，此存档版已脱敏（IP/账号/地址已移除）；完整版见 Drive。\n> 最后更新：2026-11-10（M1–M3 部署完成、空间启动台上线、A 方案接线完成）
 > 维护者：Muse（机主的个人 agent）。系统有变更时，先改系统、验证通过，再同步更新本文件。
 
 ---
 
 ## 0. 红线（任何维护动作之前先看）
 
-1. **腾讯云新加坡服务器（43.134.178.111）跑着币安量化系统，只读检查，绝不重启、不改配置、不作本系统的入口。** 动它之前必须先得到 David 本人确认。
+1. **腾讯云新加坡服务器（<新加坡服务器IP，见Drive版>）跑着币安量化系统，只读检查，绝不重启、不改配置、不作本系统的入口。** 动它之前必须先得到 David 本人确认。
 2. **任何密钥/令牌/口令都不写进本文件、不写进聊天、不写进 git。** 它们只存在于第 6 节列明的位置，需要时到存放处读取，用完不外传。
 3. **第三方注册、登录验证、付费由 David 本人完成。** agent 只备好页面、事后验证。尤其：不买 Colab 计算单元、不替他注册任何新平台账号，未经他点头不做。
 4. **Colab 主账号不用保活脚本绕断连**（封号风险）。大脑是班次制：开工拉起、下班自然回收。
@@ -54,8 +54,8 @@ agent-company 是一家"AI 智能体公司"：DSH 内核负责组织与工单，
 
 ### 2.1 Simular Box "main"（公司本体）
 
-- 地址：https://box.simular.ai/box/cb-a4ef6daf10d9 ；Free/$0 Explore 套餐，每日 1,000 credits。
-- 实测规格：4 核 Xeon Platinum 8581C / 7.7GiB RAM / 40GB / Ubuntu 24.04.5；位于美国爱荷华（us-central1），出口 IP 136.71.23.57；Box 出站走 HTTP 代理（shell 环境变量里有代理地址，systemd 服务需显式带同一组 Environment）。
+- 地址：<Box 地址，见 Drive 版> ；Free/$0 Explore 套餐，每日 1,000 credits。
+- 实测规格：4 核 Xeon Platinum 8581C / 7.7GiB RAM / 40GB / Ubuntu 24.04.5；位于美国爱荷华（us-central1），出口 IP 见 Drive 版；Box 出站走 HTTP 代理（shell 环境变量里有代理地址，systemd 服务需显式带同一组 Environment）。
 - 代码：`~/agent-company`（GitHub 仓库克隆，main 分支）。
 
 systemd 用户服务（`systemctl --user`，均应为 active）：
@@ -141,7 +141,7 @@ systemd 用户服务（`systemctl --user`，均应为 active）：
 自动路径（工作日默认）：08:00 的 colab-brain-daily-wake 全自动完成下列全部步骤；David 在空间点「一键启动」时，由 agent-company-space-patrol 接单执行同一套步骤。手动开工照此清单执行：
 
 1. **唤醒大脑**：打开 Company Brain 笔记本 → 连接 T4 → 全部运行。
-   - 挂载 Drive 的标准授权弹窗照常点完（账号 wangduyang1998@gmail.com）。
+   - 挂载 Drive 的标准授权弹窗照常点完（账号 <David 的 Google 账号>）。
    - 若出现**手机数字匹配验证**：停下，把验证数字和设备（Galaxy S25 Ultra）告诉 David，等他点完再继续；不要重发、不要反复触发。历史上出现过定时唤醒时提示不送达手机的情况——等不到就改手动重唤，不要干等。
    - 分不到 T4（"无法分配后端"）：取消后重试一次，通常第二次能分到。
 2. **等就位**：第 5 格打印"大脑就位"；第 6 格打印 `TUNNEL_URL=` 并完成预热；第 7 格打印 `RELAY_URL=`、`ENTRY_URL=` 并自检通过（中继非 502、入口 401）。
@@ -225,13 +225,13 @@ systemd 用户服务（`systemctl --user`，均应为 active）：
 
 | 资产 | 位置/说明 |
 |---|---|
-| Google 账号 | wangduyang1998@gmail.com（Colab、Drive、Kaggle、Simular、Cloady 均用它登录；登录与验证由 David 本人完成，浏览器已保存 Google 登录） |
+| Google 账号 | <David 的 Google 账号>（Colab、Drive、Kaggle、Simular、Cloady 均用它登录；登录与验证由 David 本人完成，浏览器已保存 Google 登录） |
 | GitHub | davidkingggg；仓库 agent-company（公开）、Sales-support-system（私有）等 5 个 |
 | Simular Box | box "main"，Free 套餐；个人 API key 名 "muse"（David 自建，key 值不在本文档） |
 | Colab | 免费版 T4 为工作路线；账号显示计算单元 0（AI Pro 的 Colab 权益未到账），Pay As You Go 未购买、不要买 |
 | Kaggle | davidkinggg，手机与身份均已 Verified，30h/周 |
 | Cloady | 工作区 DAVID KING；两个免费 Postgres 应用（USE1 新泽西 / JPN1 东京）作备用数据库，工作区 CPU 已达免费上限。DB 密码在各应用 Settings → Environment 查看 |
-| 腾讯云新加坡 | 轻量 lhins-85p05sxz，SSH 22022 端口 root 密钥登录（经代理隧道，方法见机主侧 TOOLS 记录）；SecretId/Key 存 Muse 保险库（不可读回、不可用，SSH 公钥是正路） |
+| 腾讯云新加坡 | 轻量 <实例ID>，SSH 非默认端口 root 密钥登录（经代理隧道，方法见机主侧 TOOLS 记录）；SecretId/Key 存 Muse 保险库（不可读回、不可用，SSH 公钥是正路） |
 | 入口令牌 | Box `~/agent-company/dsh-gate/token.txt` |
 | 中继口令 | Google Drive 文件 `agent-company-relay-auth.txt`（Colab 第 7 格读取；Box dsh-tunnel.service 里有同一口令，轮换时两边一起改） |
 | 大脑侧令牌（预留） | Box `~/agent-company/brain-bridge/brain-token.txt` |
@@ -257,4 +257,4 @@ systemd 用户服务（`systemctl --user`，均应为 active）：
 - 2026-11-10 上午：大脑笔记本清理为开工版（后扩展为 7 格）。
 - 2026-11-10 下午：M1 Box 核心部署完成（DSH+Magpie 上线，补丁 P1/P2）；M2 大脑连通完成（cloudflared 隧道 + brain-bridge，403 真因定位为 Ollama 回环限制，serveo 弃用）；brain-bridge 升级 v2 流式聚合（155 秒长生成验证通过）。
 - 2026-11-10 傍晚：M3 对外入口完成（dsh-gate + chisel 中继，公网端到端验证通过）；「agent-company」空间按机主要求重建为全栈启动台（状态 + 一键启动 + 打开公司，钥匙只存服务端）；David 选定 A 方案：08:00 唤醒扩展登记与空间更新，新增空间巡检（15 分钟）接一键启动与探活。
-- 2026-11-10 晚：本手册首版发布（GitHub 仓库为准，Google Drive 同步一份副本）。
+- 2026-11-10 晚：本手册首版发布（GitHub 与 Google Drive 各一份）。机主随后指示：今后文档上传到 Drive 就好——本手册改为以 Drive 副本为最新版，更新时直接覆盖 Drive 上的同名文件（链接不变），GitHub 那份留作存档。
