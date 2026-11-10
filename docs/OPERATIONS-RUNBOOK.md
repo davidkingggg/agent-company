@@ -257,4 +257,4 @@ systemd 用户服务（`systemctl --user`，均应为 active）：
 - 2026-11-10 上午：大脑笔记本清理为开工版（后扩展为 7 格）。
 - 2026-11-10 下午：M1 Box 核心部署完成（DSH+Magpie 上线，补丁 P1/P2）；M2 大脑连通完成（cloudflared 隧道 + brain-bridge，403 真因定位为 Ollama 回环限制，serveo 弃用）；brain-bridge 升级 v2 流式聚合（155 秒长生成验证通过）。
 - 2026-11-10 傍晚：M3 对外入口完成（dsh-gate + chisel 中继，公网端到端验证通过）；「agent-company」空间按机主要求重建为全栈启动台（状态 + 一键启动 + 打开公司，钥匙只存服务端）；David 选定 A 方案：08:00 唤醒扩展登记与空间更新，新增空间巡检（15 分钟）接一键启动与探活。
-- 2026-11-10 晚：本手册首版发布于 GitHub（Google Drive 副本待 Drive 连接后同步）。
+- 2026-11-10 晚：本手册首版发布（GitHub 仓库为准，Google Drive 同步一份副本）。
